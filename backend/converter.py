@@ -41,7 +41,110 @@ def _should_drop_vowel(chars: list[str], pos: int, vowel_indices: list[int]) -> 
     return False
 
 
+def _rune_codes(runes: str) -> str:
+    if not runes:
+        return "—"
+    return " ".join(f"U+{ord(ch):04X}" for ch in runes)
+
+
+def _build_translit_breakdown(word: str) -> list[dict]:
+    lat_chars: list[tuple[str, str]] = []
+    rows: list[dict] = []
+
+    for ch in word:
+        if ch in FOREIGN_KAZAKH_CHARS:
+            rows.append({
+                "source": ch,
+                "harmony": "чужой звук",
+                "rune": "",
+                "codes": "—",
+                "note": "отклонено в режиме транслитерации",
+            })
+            continue
+
+        mapped = KAZAKH_TO_LATIN.get(ch, ch)
+        if mapped == "":
+            rows.append({
+                "source": ch,
+                "harmony": "немой знак",
+                "rune": "",
+                "codes": "—",
+                "note": "опущен",
+            })
+            continue
+
+        lat_chars.append((ch, mapped))
+
+    lat_only = [m for _, m in lat_chars]
+    is_front = _detect_front_vowel(lat_only)
+    harmony_label = "жіңішке" if is_front else "жуан"
+    pair_idx = 1 if is_front else 0
+    vowel_indices = [i for i, c in enumerate(lat_only) if c in VOWELS]
+
+    i = 0
+    while i < len(lat_chars):
+        src_ch, lat_ch = lat_chars[i]
+        bigram = "".join(lat_only[i : i + 2])
+
+        if bigram in LIGATURES and i + 1 < len(lat_chars):
+            src_next, _ = lat_chars[i + 1]
+            rune = LIGATURES[bigram]
+            rows.append({
+                "source": f"{src_ch}{src_next} ({bigram})",
+                "harmony": "лигатура",
+                "rune": rune,
+                "codes": _rune_codes(rune),
+                "note": "сочетание",
+            })
+            i += 2
+            continue
+
+        if lat_ch in VOWELS:
+            dropped = _should_drop_vowel(lat_only, i, vowel_indices)
+            rune = "" if dropped else VOWELS[lat_ch]
+            rows.append({
+                "source": f"{src_ch} ({lat_ch})",
+                "harmony": harmony_label,
+                "rune": rune,
+                "codes": _rune_codes(rune),
+                "note": "опущена по правилу" if dropped else "гласная",
+            })
+            i += 1
+            continue
+
+        if lat_ch in PAIRS:
+            rune = PAIRS[lat_ch][pair_idx]
+            rows.append({
+                "source": f"{src_ch} ({lat_ch})",
+                "harmony": harmony_label,
+                "rune": rune,
+                "codes": _rune_codes(rune),
+                "note": "парная согласная",
+            })
+        elif lat_ch in SINGLES:
+            rune = SINGLES[lat_ch]
+            rows.append({
+                "source": f"{src_ch} ({lat_ch})",
+                "harmony": "одиночная",
+                "rune": rune,
+                "codes": _rune_codes(rune),
+                "note": "одиночная согласная",
+            })
+        else:
+            rows.append({
+                "source": src_ch,
+                "harmony": "прочее",
+                "rune": lat_ch,
+                "codes": _rune_codes(lat_ch),
+                "note": "без замены",
+            })
+        i += 1
+
+    return rows
+
+
 def translit_word(word: str) -> dict:
+    breakdown = _build_translit_breakdown(word)
     foreign = sorted({ch for ch in word if ch in FOREIGN_KAZAKH_CHARS})
     if foreign:
         return {
@@ -49,6 +152,7 @@ def translit_word(word: str) -> dict:
             "status": "rejected",
             "reason": f"чужие звуки: {', '.join(foreign)}",
             "runes": "",
+            "breakdown": breakdown,
         }
 
     lat_chars = []
@@ -93,6 +197,7 @@ def translit_word(word: str) -> dict:
         "status": "ok",
         "reason": "",
         "runes": "".join(out),
+        "breakdown": breakdown,
     }
 
 
@@ -105,12 +210,26 @@ def old_turkic_word(word: str) -> dict:
             "status": "missing",
             "reason": "нет в словаре",
             "runes": "",
+            "breakdown": [],
         }
+
+    breakdown = [
+        {
+            "source": f"ключ: {key}",
+            "harmony": "словарь",
+            "rune": ch,
+            "codes": f"U+{ord(ch):04X}",
+            "note": "из словаря древнетюркского",
+        }
+        for ch in runes
+    ]
+
     return {
         "word": word,
         "status": "ok",
         "reason": key,
         "runes": runes,
+        "breakdown": breakdown,
     }
 
 

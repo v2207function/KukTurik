@@ -1,65 +1,69 @@
 import json
-import os
-import subprocess
-import threading
-import time
+import webbrowser
+from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from backend.converter import convert_text
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-FRONTEND_DIR = ROOT_DIR / "frontend"
+FRONTEND_DIR = ROOT_DIR / "frontend" / "dist"
 HOST = "127.0.0.1"
 PORT = 8765
 
 
 class KukTurikHandler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(FRONTEND_DIR), **kwargs)
+    def end_headers(self) -> None:
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
 
-    def do_POST(self):
+    def do_POST(self) -> None:
         if self.path != "/api/convert":
-            self.send_error(404)
+            self.send_error(404, "Not Found")
             return
 
         length = int(self.headers.get("Content-Length", "0"))
-        body = self.rfile.read(length).decode("utf-8")
-        data = json.loads(body or "{}")
-        text = str(data.get("text", ""))
+        raw_body = self.rfile.read(length) if length > 0 else b"{}"
 
-        payload = json.dumps(convert_text(text), ensure_ascii=False).encode("utf-8")
+        try:
+            data = json.loads(raw_body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self.send_error(400, "Invalid JSON")
+            return
+
+        text = str(data.get("text", ""))
+        mode = str(data.get("mode", "translit"))
+        if mode not in ("translit", "old_turkic"):
+            mode = "translit"
+
+        payload = json.dumps(
+            convert_text(text, mode=mode),
+            ensure_ascii=False,
+        ).encode("utf-8")
+
         self.send_response(200)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
         self.wfile.write(payload)
 
-    def log_message(self, format, *args):
+    def log_message(self, format: str, *args) -> None:
         return
 
 
-def open_chrome(url: str) -> None:
-    chrome_candidates = [
-        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-        os.path.expandvars(r"%LocalAppData%\Google\Chrome\Application\chrome.exe"),
-    ]
-    for path in chrome_candidates:
-        if os.path.exists(path):
-            subprocess.Popen([path, url])
-            return
-
-
 def main() -> None:
-    server = ThreadingHTTPServer((HOST, PORT), KukTurikHandler)
+    handler = partial(KukTurikHandler, directory=str(FRONTEND_DIR))
+    server = ThreadingHTTPServer((HOST, PORT), handler)
     url = f"http://{HOST}:{PORT}/index.html"
-    threading.Timer(0.5, lambda: open_chrome(url)).start()
-    print(f"KukTurik запущен: {url} (Ctrl+C для выхода)")
+    print(f"KukTurik running at {url}")
+    try:
+        webbrowser.open(url)
+    except Exception:
+        pass
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        pass
+        print("\nStopped.")
     finally:
         server.server_close()
 

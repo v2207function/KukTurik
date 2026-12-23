@@ -1,25 +1,13 @@
 <!doctype html>
 <html lang="kk">
 <head>
-  <meta charset="utf-8">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>KukTurik</title>
-  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Old+Turkic&family=Onest:wght@400;500;700&display=swap" rel="stylesheet" />
 </head>
 <body>
-  <main class="container">
-    <h1>KukTurik</h1>
-    <p class="subtitle">Python API + HTML/CSS/JS</p>
-
-    <textarea id="input-text" rows="2"></textarea>
-
-    <div class="banner-wrap">
-      <div id="rune-banner" class="banner" dir="rtl"></div>
-      <button id="copy-btn" type="button">Көшіру</button>
-    </div>
-
-    <div id="cards-grid" class="grid"></div>
-  </main>
-
-  <script src="app.js"></script>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
