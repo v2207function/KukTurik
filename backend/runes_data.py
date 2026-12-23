@@ -98,7 +98,7 @@ OLD_TURKIC_DICT = {
     "tänri": "𐱅𐰭𐰼𐰃",
     "türk": "𐱅𐰇𐰼𐰚",
     "kök": "𐰚𐰇𐰚",
-    "bögü": "𐰋𐰇𐰏𐰇",
+    "böri": "𐰋𐰇𐰼𐰃",
     "el": "𐰠",
     "bodun": "𐰉𐰑𐰣",
 }
@@ -118,10 +118,15 @@ OLD_TURKIC_ALIASES = {
     "türk": "türk",
     "көк": "kök",
     "kök": "kök",
-    "бөрі": "bögü",
-    "bögü": "bögü",
+    "бөрі": "böri",
+    "böri": "böri",
     "ел": "el",
     "el": "el",
     "бодан": "bodun",
     "bodun": "bodun",
 }
+
+from backend.dts_words import DTS_ALIASES, DTS_DICT
+
+OLD_TURKIC_DICT.update(DTS_DICT)
+OLD_TURKIC_ALIASES.update(DTS_ALIASES)

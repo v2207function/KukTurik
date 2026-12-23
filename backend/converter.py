@@ -1,3 +1,4 @@
+from backend.dts_words import DTS_KZ
 from backend.runes_data import (
     BACK_VOWELS,
     FOREIGN_KAZAKH_CHARS,
@@ -227,7 +228,7 @@ def old_turkic_word(word: str) -> dict:
     return {
         "word": word,
         "status": "ok",
-        "reason": key,
+        "reason": f"{key}, {DTS_KZ[key]}" if key in DTS_KZ else key,
         "runes": runes,
         "breakdown": breakdown,
     }
@@ -240,7 +241,7 @@ def convert_text(text: str, mode: str = "translit") -> dict:
         for w in words
     ]
     ok_runes = [item["runes"] for item in items if item["status"] == "ok"]
-    rtl_line = RUNE_DIVIDER.join(reversed(ok_runes))
+    rtl_line = RUNE_DIVIDER.join(ok_runes)
 
     return {
         "mode": mode,
