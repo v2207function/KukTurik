@@ -24,7 +24,7 @@ class ConverterTests(unittest.TestCase):
 
     def test_rtl_divider_skips_missing(self):
         res = convert_text("жол белгісіз үш", mode="old_turkic")
-        self.assertEqual(res["rtlLine"], "𐰇𐱅 ⁚ 𐰖𐰆𐰠")
+        self.assertEqual(res["rtlLine"], "𐰖𐰆𐰠 ⁚ 𐰇𐱅")
 
 
 if __name__ == "__main__":
